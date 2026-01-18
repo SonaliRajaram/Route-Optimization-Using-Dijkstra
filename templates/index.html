@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block content %}
+
+<form method="POST" action="/route">
+
+<label>Delivery Region</label>
+<input name="place" id="place" required placeholder="Ex: HSR Layout, Bangalore">
+
+<button type="button" onclick="loadMap()">Load Map</button>
+
+<div id="map"></div>
+
+<input type="hidden" name="r_lat" id="r_lat">
+<input type="hidden" name="r_lon" id="r_lon">
+
+<input type="hidden" name="c_lat" id="c_lat">
+<input type="hidden" name="c_lon" id="c_lon">
+
+<label>Optimization Mode</label>
+<select name="mode">
+<option value="distance">Shortest Distance</option>
+<option value="time">Fastest Time</option>
+<option value="balanced">Balanced (Novel)</option>
+</select>
+
+<button type="submit">Compute Route</button>
+
+</form>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+
+let map;
+let restaurantMarker = null;
+let customerMarker = null;
+let clickCount = 0;
+
+function loadMap(){
+
+    const place = document.getElementById("place").value;
+
+    if(!place){
+        alert("Enter a region first!");
+        return;
+    }
+
+    fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${place}`)
+    .then(res => res.json())
+    .then(data => {
+
+        const lat = data[0].lat;
+        const lon = data[0].lon;
+
+        if(map) map.remove();
+
+        map = L.map('map').setView([lat, lon], 14);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+           attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        clickCount = 0;
+
+        map.on('click', function(e){
+
+            clickCount++;
+
+            if(clickCount === 1){
+                if(restaurantMarker) map.removeLayer(restaurantMarker);
+
+                restaurantMarker = L.marker(e.latlng, {title:"Restaurant"}).addTo(map);
+                document.getElementById("r_lat").value = e.latlng.lat;
+                document.getElementById("r_lon").value = e.latlng.lng;
+                alert("Restaurant location selected");
+            }
+
+            if(clickCount === 2){
+                if(customerMarker) map.removeLayer(customerMarker);
+
+                customerMarker = L.marker(e.latlng, {title:"Customer"}).addTo(map);
+                document.getElementById("c_lat").value = e.latlng.lat;
+                document.getElementById("c_lon").value = e.latlng.lng;
+                alert("Customer location selected");
+            }
+        });
+
+    });
+
+}
+
+</script>
+
+{% endblock %}

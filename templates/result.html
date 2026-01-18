@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Optimal Route Computed</h2>
+
+<p><b>Region:</b> {{ place }}</p>
+<p><b>Cost (Mode Weight):</b> {{ cost }}</p>
+<p><b>Run ID:</b> {{ run_id }}</p>
+
+<h3>Live Route Map</h3>
+
+<div id="map"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+// backend sends this
+let coords = {{ route_coords | safe }};
+
+// create map centered near first point
+let map = L.map('map').setView(coords[0], 14);
+
+// tile layer
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+   attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+// blue route polyline
+let poly = L.polyline(coords, {color:'blue', weight:5}).addTo(map);
+
+// zoom to route
+map.fitBounds(poly.getBounds());
+
+// add markers
+L.marker(coords[0]).addTo(map).bindPopup("Restaurant (Start)").openPopup();
+L.marker(coords[coords.length-1]).addTo(map).bindPopup("Customer (End)");
+
+</script>
+
+<br>
+
+<h3>Saved Output (Report-Ready)</h3>
+<img src="/{{ img }}" width="750">
+
+<br><br>
+<a href="/">Compute Another Route</a>
+
+{% endblock %}
